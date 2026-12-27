@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://blaneware.github.io/rgv-crane-rental/sitemap.xml
