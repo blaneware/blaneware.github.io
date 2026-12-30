@@ -2,5 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://blaneware.github.io/sitemap.xml
-Sitemap: https://blaneware.github.io/subscription-reminder/sitemap.xml
 Sitemap: https://blaneware.github.io/trial-alarm/sitemap.xml
