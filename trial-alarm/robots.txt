@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://blaneware.github.io/trial-alarm/sitemap.xml
