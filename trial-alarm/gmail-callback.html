@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Finishing Gmail scan</title>
+    <script>
+      location.replace("/subscription-reminder/gmail-callback.html" + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <p>Finishing the Gmail scan…</p>
+    <p><a id="continue" href="/subscription-reminder/gmail-callback.html">Continue</a></p>
+    <script>
+      document.getElementById("continue").href = "/subscription-reminder/gmail-callback.html" + location.search + location.hash;
+    </script>
+  </body>
+</html>
