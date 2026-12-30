@@ -7,7 +7,7 @@ Static, Google-indexable local quote-matching sites served at [https://blaneware
 - `/417-refrigeration/` — 417 commercial refrigeration
 - `/rgv-crane-rental/` and `/rgv-crane-rental/es/` — RGV crane and heavy rigging
 - `/amarillo-crane-rental/` — Panhandle crane and rigging
-- `/subscription-reminder/` — Subscription Reminder, the indexable reminder site. `/trial-alarm/` forwards there and keeps the path and query.
+- `/trial-alarm/` — Subscription Reminder, the indexable reminder site. After the repository is renamed, `/trial-alarm/` forwards to `/subscription-reminder/` and keeps the path and query.
 
 Quote and partner forms post JSON to the matching `apps.grok.bot` intake APIs. GitHub Pages deploys from `main` through `.github/workflows/pages.yml`.
 
