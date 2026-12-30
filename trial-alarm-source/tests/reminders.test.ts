@@ -1,17 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanPhone, smsReady } from "../src/lib/sms.ts";
 import { mailReady } from "../src/lib/mail.ts";
-import { reminderSms, reminderText } from "../src/lib/reminderCopy.ts";
+import { reminderText } from "../src/lib/reminderCopy.ts";
+import { needsHomeScreenForAlerts } from "../src/lib/install.ts";
 
-test("US phone numbers normalize to E.164", () => {
-  assert.equal(cleanPhone("(415) 555-2671"), "+14155552671");
-  assert.equal(cleanPhone("4155552671"), "+14155552671");
-  assert.equal(cleanPhone("123"), null);
-});
-
-test("text and email stay off until provider secrets exist", () => {
-  assert.equal(smsReady(), false);
+test("email stays off until a provider secret exists", () => {
   assert.equal(mailReady(), false);
 });
 
@@ -19,5 +12,29 @@ test("reminder copy includes the real item and an unsubscribe link", () => {
   const text = reminderText("Spotify", "2027-01-13", 3, "https://blaneware.github.io/trial-alarm/unsubscribe/?token=abc");
   assert.match(text, /Spotify charges in 3 days/);
   assert.match(text, /unsubscribe/i);
-  assert.match(reminderSms("Spotify", 1), /STOP/);
+  assert.doesNotMatch(text, /phone/i);
+});
+
+test("iPhone Safari asks for a Home Screen install before alerts", () => {
+  assert.equal(needsHomeScreenForAlerts({
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+    platform: "iPhone",
+    maxTouchPoints: 5,
+    displayModeStandalone: false,
+    navigatorStandalone: false,
+  }), true);
+  assert.equal(needsHomeScreenForAlerts({
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
+    platform: "iPhone",
+    maxTouchPoints: 5,
+    displayModeStandalone: false,
+    navigatorStandalone: true,
+  }), false);
+  assert.equal(needsHomeScreenForAlerts({
+    userAgent: "Mozilla/5.0 (Linux; Android 14)",
+    platform: "Linux armv8l",
+    maxTouchPoints: 5,
+    displayModeStandalone: false,
+    navigatorStandalone: false,
+  }), false);
 });

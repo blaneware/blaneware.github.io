@@ -6,6 +6,7 @@ test("push endpoints must belong to a browser push service", () => {
   assert.equal(isAllowedPushEndpoint("https://fcm.googleapis.com/fcm/send/abc"), true);
   assert.equal(isAllowedPushEndpoint("https://updates.push.services.mozilla.com/wpush/v2/abc"), true);
   assert.equal(isAllowedPushEndpoint("https://web.push.apple.com/abc"), true);
+  assert.equal(isAllowedPushEndpoint("https://api.push.apple.com/abc"), true);
   assert.equal(isAllowedPushEndpoint("https://db5.notify.windows.com/w/?token=abc"), true);
   assert.equal(isAllowedPushEndpoint("https://example.com/push"), false);
   assert.equal(isAllowedPushEndpoint("https://127.0.0.1/push"), false);

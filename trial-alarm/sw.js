@@ -1,4 +1,4 @@
-const CACHE = "trial-alarm-v3";
+const CACHE = "trial-alarm-v4";
 const SHELL = ["./", "./privacy/", "./cancel/", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -34,7 +34,11 @@ self.addEventListener("push", (event) => {
   } catch {
     // Keep the default reminder text.
   }
-  event.waitUntil(self.registration.showNotification(data.title, { body: data.body, icon: "./icon-192.png" }));
+  event.waitUntil(self.registration.showNotification(data.title, {
+    body: data.body,
+    icon: "./icon-192.png",
+    badge: "./icon-192.png",
+  }));
 });
 
 self.addEventListener("notificationclick", (event) => {

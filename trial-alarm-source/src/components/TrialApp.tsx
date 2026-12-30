@@ -8,6 +8,7 @@ import { downloadIcs } from "../lib/ics";
 import { chargeDateOf, costBreakdown, formatMoney, totals } from "../lib/money";
 import { FALLBACKS, LAST_CHECKED, SERVICES, serviceById } from "../lib/services";
 import { renderShareCard } from "../lib/shareCard";
+import { needsHomeScreenForAlerts } from "../lib/install";
 import { withBase } from "../lib/paths";
 import { apiBase, exportList, importList, loadState, randomCode, saveState } from "../lib/storage";
 import type { AlarmItem, AppState, BillingCycle, LengthUnit, PromoKind } from "../lib/types";
@@ -27,8 +28,6 @@ type Draft = {
   cycle: BillingCycle;
   cancelUrl: string;
   email: string;
-  phone: string;
-  smsOptIn: boolean;
 };
 
 const emptyDraft = (): Draft => ({
@@ -46,8 +45,6 @@ const emptyDraft = (): Draft => ({
   cycle: "monthly",
   cancelUrl: "",
   email: "",
-  phone: "",
-  smsOptIn: false,
 });
 
 function exampleItems(): AlarmItem[] {
@@ -116,6 +113,7 @@ export default function TrialApp() {
   const [shareOpen, setShareOpen] = useState(false);
   const [shownAmount, setShownAmount] = useState(0);
   const [installEvent, setInstallEvent] = useState<Event | null>(null);
+  const [homeScreenNeeded, setHomeScreenNeeded] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const modalShown = useRef(false);
   const counted = useRef(false);
@@ -164,6 +162,14 @@ export default function TrialApp() {
       setInstallEvent(event);
     };
     window.addEventListener("beforeinstallprompt", onInstall);
+    setHomeScreenNeeded(needsHomeScreenForAlerts({
+      userAgent: navigator.userAgent,
+      platform: navigator.platform,
+      maxTouchPoints: navigator.maxTouchPoints,
+      displayModeStandalone: window.matchMedia("(display-mode: standalone)").matches,
+      navigatorStandalone: Boolean((navigator as Navigator & { standalone?: boolean }).standalone),
+    }));
+    void vapidPublicKey().catch(() => undefined);
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register(withBase("/sw.js")).catch(() => undefined);
     }
@@ -304,10 +310,10 @@ export default function TrialApp() {
     saveItems([item, ...state.items.filter((entry) => !entry.example)]);
     setDraft(emptyDraft());
     showToast(pickLine("added", state.items.length));
-    if (draft.email.trim()) void saveReminder(draft.email.trim(), draft.phone.trim(), draft.smsOptIn, item);
+    if (draft.email.trim()) void saveReminder(draft.email.trim(), item);
   }
 
-  async function saveReminder(email: string, phone: string, smsOptIn: boolean, item: AlarmItem) {
+  async function saveReminder(email: string, item: AlarmItem) {
     const charge = chargeDateOf(item);
     if (!charge) return;
     try {
@@ -316,8 +322,6 @@ export default function TrialApp() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           email,
-          phone: phone || undefined,
-          smsOptIn,
           serviceName: item.name,
           chargeDate: toISODate(charge),
         }),
@@ -466,6 +470,7 @@ export default function TrialApp() {
       <p className="kicker">The Subscription Guy</p>
       <h1>Trial Alarm</h1>
       <p className="lede">Catch the free trial, intro price, or card promo before the higher charge hits. No account. Your list stays on this phone.</p>
+      {homeScreenNeeded ? <p className="card">Add to Home Screen to get alerts.</p> : null}
 
       <section className="card week">
         <div className="ring" style={{ ["--p" as string]: `${next ? Math.max(8, 100 - Math.min(100, (next.days / 14) * 100)) : 0}%` }}>
@@ -565,19 +570,7 @@ export default function TrialApp() {
         ) : null}
         <label htmlFor="email">Email me a reminder before each charge (optional)</label>
         <input id="email" type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="you@email.com" />
-        <label htmlFor="phone">Text me too (optional)</label>
-        <input id="phone" type="tel" inputMode="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder="US phone number" />
-        <label htmlFor="sms-opt-in" style={{ fontWeight: 500 }}>
-          <input
-            id="sms-opt-in"
-            type="checkbox"
-            checked={draft.smsOptIn}
-            onChange={(event) => setDraft({ ...draft, smsOptIn: event.target.checked })}
-            style={{ width: "auto", minHeight: 0, marginRight: 8 }}
-          />
-          Yes, text this number 3 days and 1 day before the charge. Trial Alarm will send 2 texts per charge. Message and data rates may apply. Reply STOP to cancel, HELP for help. Consent is not required to use Trial Alarm.
-        </label>
-        <p className="small muted">We email a confirmation first. Reminders start only after you confirm. We store only the email, optional phone number, item name, and charge date. We never sell data, and we never ask for a card number.</p>
+        <p className="small muted">We email a confirmation first. Reminders start only after you confirm. We store only the email, item name, and charge date. We never sell data, and we never ask for a card number.</p>
         <button className="btn primary wide" type="button" onClick={addItem} style={{ marginTop: 12 }}>Save this alarm</button>
         <button className="btn wide" type="button" style={{ marginTop: 8 }} onClick={() => saveItems(exampleItems())}>Show an example list</button>
       </section>
@@ -657,10 +650,14 @@ export default function TrialApp() {
       </section>
 
       <section className="card">
-        <h2>Phone reminders</h2>
-        <p>Add Trial Alarm to your home screen for quicker check-ins. On iPhone, open Safari, tap Share, then Add to Home Screen. Phone reminders work there only after that. Calendar files stay the reliable fallback.</p>
-        <p className="small muted">If you turn reminders on, we try to ping you 3 days and 1 day before a charge. Your phone or browser can still block them, so keep the calendar reminder too.</p>
-        {state.visitCount >= 2 && !state.installDismissed ? (
+        <h2>App alerts</h2>
+        {homeScreenNeeded ? (
+          <p>Add to Home Screen to get alerts. In Safari, tap Share, then Add to Home Screen, then open Trial Alarm from that icon.</p>
+        ) : (
+          <p>Turn on alerts to get a notification 3 days and 1 day before a charge. Calendar files stay the reliable fallback.</p>
+        )}
+        <p className="small muted">Your phone or browser can still block alerts, so keep the calendar reminder too.</p>
+        {state.visitCount >= 2 && !state.installDismissed && !homeScreenNeeded ? (
           <button className="btn" type="button" onClick={async () => {
             const prompt = installEvent as (Event & { prompt?: () => Promise<void> }) | null;
             if (prompt?.prompt) await prompt.prompt();
@@ -668,8 +665,8 @@ export default function TrialApp() {
             update({ installDismissed: true });
           }}>Add to Home Screen</button>
         ) : null}
-        <button className="btn" type="button" onClick={() => void enablePush(state, items, update, showToast)}>
-          {state.pushEnabled ? "Phone reminders are on" : "Turn on phone reminders"}
+        <button className="btn" type="button" onClick={() => void enablePush(state, items, update, showToast, homeScreenNeeded)}>
+          {state.pushEnabled ? "App alerts are on" : "Turn on app alerts"}
         </button>
       </section>
 
@@ -967,14 +964,30 @@ function burst() {
   draw();
 }
 
+let cachedVapidKey = "";
+
+async function vapidPublicKey(): Promise<string> {
+  if (cachedVapidKey) return cachedVapidKey;
+  const keyRes = await fetch(`${apiBase()}/api/push/key`);
+  const { publicKey } = (await keyRes.json()) as { publicKey?: string };
+  if (!publicKey) throw new Error("missing key");
+  cachedVapidKey = publicKey;
+  return publicKey;
+}
+
 async function enablePush(
   state: AppState,
   items: AlarmItem[],
   update: (patch: Partial<AppState>) => void,
   showToast: (message: string) => void,
+  homeScreenNeeded: boolean,
 ) {
+  if (homeScreenNeeded) {
+    showToast("Add to Home Screen to get alerts.");
+    return;
+  }
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
-    showToast("This browser cannot do phone reminders. Use Add to calendar.");
+    showToast("This browser cannot do app alerts. Use Add to calendar.");
     return;
   }
   const permission = await Notification.requestPermission();
@@ -983,9 +996,7 @@ async function enablePush(
     return;
   }
   try {
-    const keyRes = await fetch(`${apiBase()}/api/push/key`);
-    const { publicKey } = (await keyRes.json()) as { publicKey?: string };
-    if (!publicKey) throw new Error("missing key");
+    const publicKey = cachedVapidKey || await vapidPublicKey();
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
@@ -998,9 +1009,9 @@ async function enablePush(
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ endpoint: sub.endpoint }),
     }).catch(() => undefined);
-    showToast("Phone reminders are on. Calendar is still the backup.");
+    showToast("App alerts are on. Calendar is still the backup.");
   } catch {
-    showToast("Phone reminders could not start. Use Add to calendar.");
+    showToast("App alerts could not start. Use Add to calendar.");
   }
 }
 

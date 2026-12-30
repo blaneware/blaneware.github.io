@@ -25,7 +25,7 @@ export default function UnsubscribePage() {
             setMessage(data.message || data.error || "Could not unsubscribe.");
           }}
         >
-          Unsubscribe from reminder emails and texts
+          Unsubscribe from reminder emails
         </button>
         <p><a href={withBase("/")}>Back to Trial Alarm</a></p>
       </div>

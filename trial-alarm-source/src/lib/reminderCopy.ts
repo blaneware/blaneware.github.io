@@ -24,7 +24,7 @@ export function confirmationText(serviceName: string, chargeDate: string, confir
     "If you did not ask for this, ignore this email or unsubscribe:",
     unsubscribe,
     "",
-    "Trial Alarm stores only the email, optional phone number, item name, and charge date.",
+    "Trial Alarm stores only the email, item name, and charge date.",
   ].join("\n");
 }
 
@@ -37,6 +37,3 @@ export function reminderText(serviceName: string, chargeDate: string, days: numb
   ].join("\n");
 }
 
-export function reminderSms(serviceName: string, days: number): string {
-  return `Trial Alarm: ${serviceName} charges in ${days} day${days === 1 ? "" : "s"}. Reply STOP to cancel, HELP for help.`;
-}

@@ -9,18 +9,18 @@ async function unsubscribe(token: string) {
   if (!token) return json({ error: "Missing unsubscribe link." }, 400);
   await sql(
     `update reminder_optins
-     set unsubscribed_at = now(), sms_stopped_at = coalesce(sms_stopped_at, now())
+     set unsubscribed_at = now()
      where unsubscribe_token = $1 and unsubscribed_at is null`,
     [token],
   );
-  return json({ ok: true, message: "You're unsubscribed. No more reminder emails or texts." });
+  return json({ ok: true, message: "You're unsubscribed. No more reminder emails." });
 }
 
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token") ?? "";
   const result = await unsubscribe(token.trim());
   if (result.status !== 200) return result;
-  return new Response("You're unsubscribed. No more Trial Alarm reminder emails or texts.", {
+  return new Response("You're unsubscribed. No more Trial Alarm reminder emails.", {
     status: 200,
     headers: { ...corsHeaders(), "content-type": "text/plain; charset=utf-8" },
   });

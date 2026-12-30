@@ -26,11 +26,11 @@ NEXT_PUBLIC_BASE_PATH=/trial-alarm NEXT_PUBLIC_API_BASE=https://trial-alarm.apps
 
 ## Reminders
 
-A person enters an email, and optionally a US phone number with a separate text opt-in. The server stores only the email, phone, item name, and charge date, plus confirmation and unsubscribe tokens. A confirmation email must be opened before any reminder is sent. Reminders go out 3 days and 1 day before the charge. Every email has an unsubscribe link.
+A person can enter an email for an item. The server stores only the email, item name, and charge date, plus confirmation and unsubscribe tokens. A confirmation email must be opened before any reminder is sent. Reminders go out 3 days and 1 day before the charge. Every email has an unsubscribe link.
 
 Email sends through Brevo when `BREVO_API_KEY` and `REMINDER_FROM_EMAIL` are set. Resend works instead when `RESEND_API_KEY` and `REMINDER_FROM_EMAIL` are set. Resend requires a verified domain.
 
-Texts stay off until `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` are set. No text is sent without the opt-in box. The Twilio number webhook should be `https://trial-alarm.apps.grok.bot/api/sms/inbound` so STOP and HELP work.
+App alerts are optional web push notifications from the installed app. The server creates its own VAPID keys and stores them in the app database. The same scheduled job sends due email and push alerts. On iPhone and iPad, alerts work only after the site is added to the Home Screen (iOS 16.4 or later).
 
 A GitHub Actions schedule on `blaneware/blaneware.github.io` asks the published app to send due reminders. The app also checks while it is running.
 

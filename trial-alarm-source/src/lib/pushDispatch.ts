@@ -3,9 +3,12 @@ import { sql } from "./db";
 import { getVapidKeys } from "./push";
 import { pushEndpointIsSafe } from "./pushEndpoint";
 
+const VAPID_SUBJECT = "https://blaneware.github.io/trial-alarm/";
+
 export async function dispatchDue(endpoint?: string): Promise<number> {
   const keys = await getVapidKeys();
-  setVapidDetails("mailto:reminders@trial-alarm.invalid", keys.publicKey, keys.privateKey);
+  setVapidDetails(VAPID_SUBJECT, keys.publicKey, keys.privateKey);
+  const today = `(now() at time zone 'America/Chicago')::date`;
   const due = await sql<{
     id: string;
     service_name: string;
@@ -17,13 +20,13 @@ export async function dispatchDue(endpoint?: string): Promise<number> {
     days: number;
   }>(
     `select r.id, r.service_name, r.charge_date::text, r.amount_label, s.endpoint, s.p256dh, s.auth,
-            (r.charge_date - current_date) as days
+            (r.charge_date - ${today}) as days
      from push_reminders r
      join push_subscriptions s on s.id = r.subscription_id
-     where (r.charge_date - current_date) in (1, 3)
+     where (r.charge_date - ${today}) in (1, 3)
        and (
-         ((r.charge_date - current_date) = 3 and r.sent_3d_at is null) or
-         ((r.charge_date - current_date) = 1 and r.sent_1d_at is null)
+         ((r.charge_date - ${today}) = 3 and r.sent_3d_at is null) or
+         ((r.charge_date - ${today}) = 1 and r.sent_1d_at is null)
        )
        and ($1::text is null or s.endpoint = $1)
      limit 50`,
@@ -39,12 +42,17 @@ export async function dispatchDue(endpoint?: string): Promise<number> {
           title: "Trial Alarm",
           body: `${row.service_name} charges in ${row.days} day${row.days === 1 ? "" : "s"} · ${row.amount_label}`,
         }),
+        { TTL: 60 * 60 * 24, urgency: "high" },
       );
       if (row.days === 3) await sql("update push_reminders set sent_3d_at = now() where id = $1", [row.id]);
       if (row.days === 1) await sql("update push_reminders set sent_1d_at = now() where id = $1", [row.id]);
       sent += 1;
-    } catch {
-      // A dead subscription should not stop the rest.
+    } catch (error) {
+      const status = typeof error === "object" && error && "statusCode" in error ? Number(error.statusCode) : 0;
+      if (status === 404 || status === 410) {
+        await sql("delete from push_reminders where subscription_id in (select id from push_subscriptions where endpoint = $1)", [row.endpoint]);
+        await sql("delete from push_subscriptions where endpoint = $1", [row.endpoint]);
+      }
     }
   }
   return sent;
